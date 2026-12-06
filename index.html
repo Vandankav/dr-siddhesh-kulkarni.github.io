@@ -221,12 +221,54 @@ function renderReviews() {
   });
 }
 
+
 // Load only doctor-approved reviews.
 window.receiveApprovedReviews = function(data) {
   if (!Array.isArray(data)) return;
+
   REVIEWS = data;
   renderReviews();
 };
+
+// Automatically fetch approved reviews.
+function loadApprovedReviews() {
+
+  // Remove previous request script.
+  var oldScript = document.getElementById("reviewLoader");
+
+  if (oldScript) {
+    oldScript.remove();
+  }
+
+  var script = document.createElement("script");
+
+  script.id = "reviewLoader";
+  script.async = true;
+
+  // Timestamp prevents cached responses.
+  script.src = REVIEW_API_URL +
+    "?callback=receiveApprovedReviews&t=" +
+    Date.now();
+
+  script.onerror = function() {
+    console.log("Could not load approved reviews.");
+  };
+
+  document.head.appendChild(script);
+}
+
+// Load immediately when website opens.
+loadApprovedReviews();
+
+// Check for new reviews every 10 seconds.
+setInterval(loadApprovedReviews, 10000);
+
+// Check again when visitor returns to the tab.
+document.addEventListener("visibilitychange", function() {
+  if (!document.hidden) {
+    loadApprovedReviews();
+  }
+});
 
 var reviewScript = document.createElement("script");
 reviewScript.src = REVIEW_API_URL +
